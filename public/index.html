@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe Assistant</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/schedule.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <strong class="brand">Recipe Assistant</strong>
+    <div class="top-actions">
+      <button id="notifications" class="button subtle">Enable alerts</button>
+      <button id="open-add" class="button primary">+ Add recipe</button>
+    </div>
+  </header>
+  <main>
+    <div id="banner" class="banner" hidden role="alert"></div>
+    <section class="panel servings-panel" aria-labelledby="servings-title">
+      <h2 id="servings-title">Serving</h2><div id="serving-summary"></div><button id="edit-servings" class="button subtle">Edit</button>
+    </section>
+    <section class="panel timer-panel" aria-labelledby="timers-title">
+      <div class="timer-header"><h2 id="timers-title">Timers</h2><details class="manual-timer"><summary>+ Timer</summary><form id="timer-form" class="timer-form"><input id="timer-name" placeholder="Timer name" aria-label="Timer name" required maxlength="100"><input id="timer-minutes" type="number" min="0.1" max="10080" step="0.1" value="10" aria-label="Minutes" required><span>min</span><button class="button primary">Start</button></form></details></div>
+      <div id="timers"></div>
+    </section>
+    <section class="dishes-section">
+      <div class="section-head"><h2>Dishes <span id="recipe-count" class="count">0</span></h2></div>
+      <div id="dishes" class="dish-grid"></div>
+    </section>
+    <details class="panel actions-panel">
+      <summary>All cook actions in time order</summary>
+      <div id="actions"></div>
+    </details>
+  </main>
+  <dialog id="finish-dialog" aria-labelledby="finish-title" aria-describedby="finish-context">
+    <h2 id="finish-title">Timer still running</h2>
+    <p id="finish-context" class="hint"></p>
+    <div id="finish-error" class="banner" hidden role="alert"></div>
+    <div class="action-dialog-buttons">
+      <button id="finish-wait" type="button" class="button primary">Wait for timer</button>
+      <button id="finish-now" type="button" class="button subtle">Move on now</button>
+      <button id="finish-cancel" type="button" class="button subtle">Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="action-dialog" aria-labelledby="action-title" aria-describedby="action-context action-instructions">
+    <h2 id="action-title"></h2>
+    <p id="action-context" class="hint"></p>
+    <div id="action-instructions"></div>
+    <div id="action-error" class="banner" hidden role="alert"></div>
+    <label id="action-start-label" class="actual-start-label">Actual action start (optional; blank means now)
+      <input id="action-start-time" type="datetime-local">
+      <small>The timer counts from this time.</small>
+    </label>
+    <div class="action-dialog-buttons">
+      <button id="action-start" type="button" class="button primary">Start timer</button>
+      <button id="action-delay-five" type="button" class="button subtle">Delay 5 minutes</button>
+      <button id="action-cancel" type="button" class="button subtle">Cancel</button>
+    </div>
+    <form id="action-delay-form" class="action-delay-form">
+      <label for="action-delay-minutes">Custom delay (minutes)</label>
+      <input id="action-delay-minutes" type="number" min="0.1" max="10080" step="any" required>
+      <button class="button subtle">Delay</button>
+    </form>
+  </dialog>
+  <dialog id="start-dialog" aria-labelledby="start-title">
+    <div class="dialog-head"><h2 id="start-title">Actual action start</h2><button type="button" class="icon-button close-dialog" aria-label="Close">×</button></div>
+    <div id="start-error" class="banner" hidden role="alert"></div>
+    <p id="start-planned" class="hint"></p>
+    <form id="start-form">
+      <label class="actual-start-label">Actual start date and time <input id="start-time" type="datetime-local" required></label>
+      <div class="action-dialog-buttons"><button class="button primary">Save start time</button><button type="button" id="start-now" class="button subtle">Set to now</button><button type="button" id="start-clear" class="button subtle">Clear start</button></div>
+    </form>
+  </dialog>
+  <dialog id="servings-dialog" aria-labelledby="servings-dialog-title">
+    <div class="dialog-head"><h2 id="servings-dialog-title">Serving times</h2><button type="button" class="icon-button close-dialog" aria-label="Close">×</button></div>
+    <div id="servings-error" class="banner" hidden role="alert"></div>
+    <div id="servings"></div>
+    <div class="serving-dialog-actions"><button id="add-serving" class="button subtle">+ Add serving</button><button type="button" class="button primary close-dialog">Done</button></div>
+  </dialog>
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <div class="dialog-head"><h2 id="add-title">Add a recipe</h2><button type="button" class="icon-button close-dialog" aria-label="Close">×</button></div>
+    <p class="hint">Paste a recipe link or text, or read a photo. Review extracted text before interpreting.</p>
+    <div id="add-error" class="banner" hidden role="alert"></div>
+    <label class="assign-label" for="add-meal">Serving <select id="add-meal"></select></label>
+    <div class="photo-import">
+      <label for="recipe-photo">Recipe photo (JPEG, PNG or WebP; up to 5 MiB)</label>
+      <div><input id="recipe-photo" type="file" accept="image/jpeg,image/png,image/webp"><button id="read-photo" type="button" class="button subtle">Read photo</button></div>
+    </div>
+    <form id="recipe-form"><textarea id="recipe-input" rows="7" required placeholder="Paste a recipe URL or recipe text here..."></textarea><button id="interpret" class="button primary full">✳ &nbsp; Interpret recipe</button></form>
+    <button id="manual" class="button text-button full">+ Add a recipe manually</button>
+    <p class="privacy">Recipe text and photos are sent to your configured Azure OpenAI resource. Your plan stays in this browser.</p>
+  </dialog>
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <div class="dialog-head"><h2 id="edit-title">Edit recipe</h2><button type="button" class="icon-button close-dialog" aria-label="Close">×</button></div>
+    <div id="edit-error" class="banner" hidden role="alert"></div>
+    <p class="hint">Prep is unscheduled. Cook durations run until the next cook action or until ready. Enter an oven temperature for every period the dish stays in the oven; leave it blank for other steps.</p>
+    <div id="recipe-editor"></div>
+    <button type="button" class="button primary full close-dialog">Done</button>
+  </dialog>
+  <template id="recipe-template"><article class="recipe"><div class="recipe-head"><input class="recipe-name" aria-label="Recipe name" maxlength="150"><button class="icon-button delete-recipe" title="Delete recipe" aria-label="Delete recipe">×</button></div><div class="recipe-meta"></div><p class="timing-warning-message" hidden></p><button type="button" class="tiny-button dismiss-ai-warning" hidden>Dismiss AI warning</button><label class="assign-label">Serving <select class="recipe-meal" aria-label="Recipe serving"></select></label><label class="early-label">Ready <input class="finish-early" type="number" min="0" max="10080" step="1" aria-label="Minutes ready before serving"> min before serving</label><details class="recipe-notes" hidden><summary>Notes</summary><p></p></details><label class="source-label">Recipe link or text<textarea class="recipe-source" rows="4" placeholder="Paste the original recipe link or text"></textarea></label><div class="step-list"></div><button class="button text-button add-prep">+ Add prep</button> <button class="button text-button add-cook">+ Add cook step</button></article></template>
+</body>
+</html>
